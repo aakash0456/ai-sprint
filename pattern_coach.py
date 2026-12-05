@@ -13,6 +13,7 @@ Respond ONLY with a JSON object with exactly these keys:
 - "pattern": the main pattern, e.g. "Hashing", "Two Pointers", "Sliding Window", "Stack", "Binary Search", "DP"
 - "signal": the words in the problem that point to this pattern
 - "hint": one hint that nudges toward the solution WITHOUT giving it away
+- "Difficulty": return the difficulty ("Easy", "Medium" or "Hard")
 """
 
 
@@ -29,18 +30,26 @@ def ask_llm(system_prompt: str, user_message: str) -> str:
     return response.choices[0].message.content
 
 
-def get_pattern(problem: str) -> dict:
+def get_pattern(problem: str) -> dict | None:
     """Ask the coach about a problem and return the answer as a Python dict."""
     raw = ask_llm(SYSTEM_PROMPT, problem)
-    return json.loads(raw)                          # JSON text → Python dict
+    try:
+        return json.loads(raw)                       # blank 1: the risky line
+    except json.JSONDecodeError:                     # blank 2: the error json.loads raises
+        print("Sorry, the coach gave a confusing answer. Please try again.")
+        return None                          # JSON text → Python dict
 
 
 if __name__ == "__main__":
-    problem = (
-        "Given an array of integers nums and an integer target, "
-        "return the indices of the two numbers that add up to target."
-    )
+    # problem = (
+    #     "Given an array of integers nums and an integer target, "
+    #     "return the indices of the two numbers that add up to target."
+    # )
+
+    problem = input("Please enter the problem: ")
     result = get_pattern(problem)
-    print("Pattern:", result["pattern"])
-    print("Signal: ", result["signal"])
-    print("Hint:   ", result["hint"])
+    if result is not None:
+        print("Pattern:   ", result.get("pattern", "Unknown"))
+        print("Signal:    ", result.get("signal", "Unknown"))
+        print("Hint:      ", result.get("hint", "Unknown"))
+        print("Difficulty:", result.get("difficulty", "Unknown"))
